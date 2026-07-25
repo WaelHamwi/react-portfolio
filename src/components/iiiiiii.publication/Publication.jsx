@@ -1,22 +1,65 @@
-import React, { useState } from "react";
+import { useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { publications } from "./myPublication";
+import { useLanguage } from "../../i18n/useLanguage";
+import SectionHeading from "../common/SectionHeading";
 
 const Publication = () => {
+  const { t, tc, isRTL } = useLanguage();
   const [current, setCurrent] = useState(0);
 
-  const nextPublication = () => {
-    setCurrent((prev) => (prev === publications.length - 1 ? 0 : prev + 1));
+  const next = useCallback(
+    () => setCurrent((prev) => (prev === publications.length - 1 ? 0 : prev + 1)),
+    []
+  );
+
+  const previous = useCallback(
+    () => setCurrent((prev) => (prev === 0 ? publications.length - 1 : prev - 1)),
+    []
+  );
+
+  // Arrow keys follow what the visitor sees, so in RTL "left" still means
+  // "the slide on the left", which is the next one.
+  const onKeyDown = (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      (isRTL ? previous : next)();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      (isRTL ? next : previous)();
+    }
   };
 
-  const prevPublication = () => {
-    setCurrent((prev) => (prev === 0 ? publications.length - 1 : prev - 1));
-  };
+  const publication = publications[current];
+  const title = tc("publications", publication.image, "title", publication.title);
+  const description = tc(
+    "publications",
+    publication.image,
+    "description",
+    publication.description
+  );
+
+  const counter = t("publications.counter")
+    .replace("{current}", String(current + 1))
+    .replace("{total}", String(publications.length));
 
   return (
-    <>
-      <h2 className="title" style={{textAlign:'center'}}>publications and certifications</h2>
-      <div className="carousel-container" id="publications">
+    <section id="publications" aria-labelledby="publications-heading">
+      <SectionHeading
+        id="publications-heading"
+        eyebrow={t("publications.eyebrow")}
+        title={t("publications.heading")}
+        lead={t("publications.lead")}
+      />
+
+      <div
+        className="carousel-container"
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={t("publications.heading")}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+      >
         <AnimatePresence>
           <motion.div
             key={current}
@@ -28,32 +71,56 @@ const Publication = () => {
           >
             <div className="carousel-content">
               <img
-                src={publications[current].image}
-                alt={publications[current].title}
+                src={publication.image}
+                alt={title}
                 className="carousel-image"
+                loading="lazy"
+                decoding="async"
               />
-              <h2 className="carousel-title">{publications[current].title}</h2>
-              <p className="carousel-description">
-                {publications[current].description}
-              </p>
+              <h3 className="carousel-title">{title}</h3>
+              <p className="carousel-description">{description}</p>
             </div>
           </motion.div>
         </AnimatePresence>
 
+        {/* The buttons swap sides in RTL (see index.css), so the chevron is
+            picked to keep pointing at the side it sits on. */}
         <button
-          onClick={prevPublication}
+          type="button"
+          onClick={previous}
           className="carousel-button prev-button"
+          aria-label={t("publications.previous")}
         >
-          &lt;
+          {isRTL ? <>&gt;</> : <>&lt;</>}
         </button>
         <button
-          onClick={nextPublication}
+          type="button"
+          onClick={next}
           className="carousel-button next-button"
+          aria-label={t("publications.next")}
         >
-          &gt;
+          {isRTL ? <>&lt;</> : <>&gt;</>}
         </button>
       </div>
-    </>
+
+      <div className="carousel-nav">
+        <p className="carousel-counter" role="status" aria-live="polite">
+          {counter}
+        </p>
+        <div className="carousel-dots flex">
+          {publications.map((item, index) => (
+            <button
+              key={item.image}
+              type="button"
+              className={`carousel-dot ${index === current ? "is-active" : ""}`}
+              onClick={() => setCurrent(index)}
+              aria-label={t("publications.goTo").replace("{index}", String(index + 1))}
+              aria-current={index === current ? "true" : undefined}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 };
 

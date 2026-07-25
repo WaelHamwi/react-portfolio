@@ -1,0 +1,596 @@
+/*=================================================================
+  ENHANCEMENT LAYER
+  =================================================================
+  Loaded last, after index.css and effects3d.css. Styles the pieces
+  added on top of both — section headings, the hero identity block,
+  stats, tech chips, the skip link and the scroll progress bar — and
+  reuses the depth tokens (--d3-*) the 3D layer already defines so
+  the two read as one design rather than two.
+
+  Everything here is theme-aware (.dark / .light), direction-aware
+  (RTL uses logical properties or an explicit [dir="rtl"] override)
+  and respects prefers-reduced-motion.
+  =================================================================*/
+
+/*-----------------------------------------------------------------
+  0. Shared tokens
+-----------------------------------------------------------------*/
+.dark {
+  --accent: #03dac6;
+  --accent-2: #bb86fc;
+  --accent-contrast: #04211f;
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --chip-border: rgba(255, 255, 255, 0.12);
+  --chip-text: rgba(255, 255, 255, 0.78);
+}
+
+.light {
+  --accent: #00a99b;
+  --accent-2: #6200ee;
+  --accent-contrast: #ffffff;
+  --chip-bg: rgba(20, 30, 60, 0.05);
+  --chip-border: rgba(20, 30, 60, 0.12);
+  --chip-text: rgba(20, 30, 60, 0.75);
+}
+
+/* Visible to screen readers, invisible on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The default focus ring is removed by `button { all: unset }` in
+   index.css; put a visible one back for keyboard users everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/*-----------------------------------------------------------------
+  1. Skip link + scroll progress
+-----------------------------------------------------------------*/
+.skip-link {
+  position: fixed;
+  top: 0;
+  inset-inline-start: 0;
+  z-index: 10000;
+  padding: 0.75rem 1.25rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  border-end-end-radius: 8px;
+  /* Off-screen until focused, rather than display:none — a hidden element
+     cannot receive focus at all. */
+  transform: translateY(-120%);
+  transition: transform 180ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline-offset: -3px;
+}
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  z-index: 9999;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin: left center;
+  /* Driven by an inline scaleX() from useScrollState — compositor only. */
+  will-change: transform;
+}
+
+[dir="rtl"] .scroll-progress {
+  transform-origin: right center;
+}
+
+/*-----------------------------------------------------------------
+  2. Sticky header + scroll-spy indicator
+-----------------------------------------------------------------*/
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  padding-block: 0.5rem;
+  transition: backdrop-filter 250ms ease, background 250ms ease;
+}
+
+.site-header.is-scrolled {
+  backdrop-filter: blur(10px);
+  background: var(--nav-background);
+  border-radius: 0 0 1rem 1rem;
+}
+
+/* The nav links grow on hover in index.css, which shoves their neighbours
+   around. Scale in place instead — same emphasis, no reflow. */
+header ul li a:hover {
+  font-size: 0.9rem;
+  transform: none;
+  color: var(--accent);
+}
+
+header ul li a {
+  padding-block: 0.15rem;
+}
+
+header ul li a.is-active {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.nav-indicator {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+/*-----------------------------------------------------------------
+  3. Section headings
+-----------------------------------------------------------------*/
+.section-heading {
+  max-width: 46rem;
+  margin: 0 auto 2.5rem;
+  padding-inline: 1rem;
+}
+
+.section-heading--center {
+  text-align: center;
+}
+
+.section-heading--start {
+  margin-inline: 0;
+  text-align: start;
+}
+
+.section-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.section-title {
+  /* Fluid type: one rule instead of a media-query ladder. */
+  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 800;
+  text-transform: capitalize;
+  margin-bottom: 0.75rem;
+}
+
+.section-lead {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+/* index.css gives .timeline .heading an 8rem gap; keep that breathing room
+   now that SectionHeading occupies the same slot. */
+.timeline .section-heading {
+  margin-bottom: 6rem;
+}
+
+/*-----------------------------------------------------------------
+  4. Hero identity block
+-----------------------------------------------------------------*/
+.heroSection .avatar {
+  /* Was 100px wide with auto height on a non-square source, so the circle
+     came out as an ellipse. */
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-mode);
+}
+
+.hero-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4caf50;
+  box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+  animation: hero-pulse 2.4s infinite;
+}
+
+@keyframes hero-pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+  }
+}
+
+.hero-name {
+  margin-top: 0.85rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.05;
+}
+
+.hero-greeting {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.hero-name-text {
+  display: block;
+  font-size: clamp(2rem, 1.2rem + 3.4vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heroSection p.hero-role {
+  font-size: clamp(1rem, 0.85rem + 0.6vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 0.75rem;
+  color: var(--text-mode);
+}
+
+.heroSection p.subtitle {
+  /* index.css sets 0.7rem, which is below a comfortable reading size. */
+  font-size: 0.85rem;
+  max-width: 46ch;
+}
+
+.heroSection .social-icons {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Icon links are empty elements; give them a real hit area. */
+.heroSection .social-icons .icon,
+.footer-socials .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  transition: color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+
+.heroSection .social-icons .icon:hover,
+.footer-socials .icon:hover {
+  /* index.css bumps font-size on hover, which nudges the row. */
+  font-size: 1.33rem;
+  color: var(--accent);
+  background: var(--chip-bg);
+  transform: translateY(-2px);
+}
+
+.btn-ghost {
+  display: inline-block;
+  padding: 11px 28px;
+  border: 1px solid var(--chip-border);
+  border-radius: 25px;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--text-mode);
+  background: var(--chip-bg);
+  transition: border-color 250ms ease, transform 250ms ease, color 250ms ease;
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-3px);
+}
+
+/*-----------------------------------------------------------------
+  5. Hero stats
+-----------------------------------------------------------------*/
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--chip-border);
+}
+
+.hero-stat-value {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-stat-label {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/*-----------------------------------------------------------------
+  6. Projects: count + tech chips
+-----------------------------------------------------------------*/
+.projects-count {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.tech-chips {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0.5rem;
+  padding: 0;
+}
+
+.tech-chip {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Card images vary in aspect ratio; pin one so the grid never reflows as
+   they decode. */
+.card .card-media img {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  width: 100%;
+}
+
+/*-----------------------------------------------------------------
+  7. Skills search + empty state
+-----------------------------------------------------------------*/
+.skills-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(24rem, 90%);
+  margin: 0 auto 2rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  transition: border-color 200ms ease;
+}
+
+.skills-search:focus-within {
+  border-color: var(--accent);
+}
+
+.skills-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-mode);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.skills-search-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.empty-state {
+  margin: 2rem auto;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/*-----------------------------------------------------------------
+  8. Publications: counter + dots
+-----------------------------------------------------------------*/
+.carousel-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.carousel-counter {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.carousel-dots {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-border);
+  transition: background 200ms ease, transform 200ms ease, width 200ms ease;
+}
+
+.carousel-dot:hover {
+  background: var(--text-muted);
+}
+
+.carousel-dot.is-active {
+  width: 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+/* The container is focusable for arrow-key navigation; make that visible. */
+.carousel-container:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/*-----------------------------------------------------------------
+  9. Contact
+-----------------------------------------------------------------*/
+.contact-direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 200ms ease;
+}
+
+.contact-direct:hover {
+  color: var(--accent);
+}
+
+.success-message p {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Reserve the embed's height before it mounts so nothing jumps on scroll. */
+.map {
+  min-height: 450px;
+}
+
+/*-----------------------------------------------------------------
+  10. Footer
+-----------------------------------------------------------------*/
+.footer-socials {
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+/*-----------------------------------------------------------------
+  11. Back to top + lazy section placeholder
+-----------------------------------------------------------------*/
+.scroll-up {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.scroll-up.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.section-fallback {
+  min-height: 60vh;
+}
+
+/*-----------------------------------------------------------------
+  12. RTL adjustments
+-----------------------------------------------------------------*/
+[dir="rtl"] body,
+[dir="rtl"] .section-title,
+[dir="rtl"] .hero-name-text {
+  font-family: 'Cairo', 'Roboto', sans-serif;
+}
+
+/* Latin technology names inside Arabic copy must stay left-to-right. */
+[dir="rtl"] .tech-chip,
+[dir="rtl"] .skill-name,
+[dir="rtl"] main .left-main button {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] .hero-stats {
+  text-align: right;
+}
+
+/*-----------------------------------------------------------------
+  13. Reduced motion
+-----------------------------------------------------------------*/
+@media (prefers-reduced-motion: reduce) {
+  .hero-badge-dot {
+    animation: none;
+  }
+
+  .scroll-progress,
+  .skip-link,
+  .btn-ghost,
+  .scroll-up,
+  .carousel-dot,
+  .heroSection .social-icons .icon,
+  .footer-socials .icon {
+    transition: none;
+  }
+}
+
+/*-----------------------------------------------------------------
+  14. Small screens
+-----------------------------------------------------------------*/
+@media (max-width: 600px) {
+  .hero-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+  }
+
+  .section-heading {
+    margin-bottom: 1.75rem;
+  }
+
+  .timeline .section-heading {
+    margin-bottom: 3rem;
+  }
+
+  .heroSection .social-icons {
+    gap: 0.6rem;
+  }
+
+  .btn-ghost {
+    padding: 6px 15px;
+    border-radius: 12.5px;
+    font-size: 0.95em;
+  }
+
+  .map {
+    min-height: 300px;
+  }
+}

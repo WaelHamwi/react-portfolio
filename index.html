@@ -2,11 +2,125 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/myImage.png" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" />
-    <link rel="stylesheet" href="./style.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wael Hamwi</title>
+
+    <!-- Paint the browser chrome before React boots so there is no white flash. -->
+    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
+
+    <!-- Primary meta -->
+    <title>Wael Hamwi — Team Lead &amp; Full Stack Web / Mobile Developer, AI Specialist</title>
+    <meta
+      name="description"
+      content="Wael Hamwi — Team Lead and Full Stack Developer (Laravel, React, Next.js, React Native) with an MSc in Web Technology and Scopus-indexed AI research. Explore 18+ shipped projects, publications and get in touch."
+    />
+    <meta name="author" content="Wael Hamwi" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://react-portfolio-d53ab.web.app/" />
+
+    <!-- Open Graph (LinkedIn, Facebook, Slack, WhatsApp) -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Wael Hamwi — Portfolio" />
+    <meta property="og:url" content="https://react-portfolio-d53ab.web.app/" />
+    <meta
+      property="og:title"
+      content="Wael Hamwi — Team Lead &amp; Full Stack Web / Mobile Developer"
+    />
+    <meta
+      property="og:description"
+      content="Laravel · React · Next.js · React Native · AI. MSc in Web Technology, Scopus-indexed research, 18+ shipped products."
+    />
+    <meta property="og:image" content="https://react-portfolio-d53ab.web.app/images/wael-hamwi.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1076" />
+    <meta property="og:image:alt" content="Portrait of Wael Hamwi" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ar_AR" />
+    <meta property="profile:first_name" content="Wael" />
+    <meta property="profile:last_name" content="Hamwi" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Wael Hamwi — Team Lead &amp; Full Stack Web / Mobile Developer"
+    />
+    <meta
+      name="twitter:description"
+      content="Laravel · React · Next.js · React Native · AI. MSc in Web Technology, Scopus-indexed research, 18+ shipped products."
+    />
+    <meta name="twitter:image" content="https://react-portfolio-d53ab.web.app/images/wael-hamwi.jpg" />
+
+    <!-- Icons / PWA -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/images/wael-hamwi-avatar.jpg" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Fonts: preconnect first so the stylesheet request does not pay a fresh
+         DNS + TLS round trip. Cairo carries the Arabic UI. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Cairo:wght@400;600;700&display=swap"
+    />
+
+    <!-- Icomoon drives every `icon-*` class. style.css declares it
+         `font-display: block`, so without this preload the icons are invisible
+         until the font lands. -->
+    <link rel="preload" as="font" type="font/woff" href="/fonts/icomoon.woff" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+
+    <!-- The hero portrait is the LCP element; start it in parallel with the JS. -->
+    <link rel="preload" as="image" href="/images/wael-hamwi-avatar.jpg" fetchpriority="high" />
+
+    <!-- Structured data: lets Google render a richer result and gives
+         recruiter/ATS crawlers a machine-readable profile. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Wael Hamwi",
+        "alternateName": "وائل الحموي",
+        "url": "https://react-portfolio-d53ab.web.app/",
+        "image": "https://react-portfolio-d53ab.web.app/images/wael-hamwi.jpg",
+        "jobTitle": "Team Lead, Full Stack Web & Mobile Developer",
+        "description": "Team Lead and Full Stack Developer specialising in Laravel, React, Next.js and React Native, with an MSc in Web Technology and Scopus-indexed research in deep learning.",
+        "email": "mailto:core-click@hotmail.com",
+        "knowsLanguage": ["en", "ar"],
+        "sameAs": [
+          "https://github.com/WaelHamwi",
+          "https://www.linkedin.com/in/wael-hamwi-660499223/",
+          "https://www.instagram.com/wael_hamwi_/",
+          "https://www.facebook.com/profile.php?id=100025933565494"
+        ],
+        "knowsAbout": [
+          "Laravel",
+          "React",
+          "Next.js",
+          "React Native",
+          "TypeScript",
+          "Node.js",
+          "PHP",
+          "Python",
+          "Deep Learning",
+          "TensorFlow"
+        ],
+        "alumniOf": [
+          {
+            "@type": "CollegeOrUniversity",
+            "name": "Syrian Virtual University",
+            "description": "MSc in Web Technology"
+          },
+          {
+            "@type": "CollegeOrUniversity",
+            "name": "University of Aleppo",
+            "description": "BSc in Communication Engineering"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

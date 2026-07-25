@@ -1,29 +1,39 @@
-import React from "react";
+import { useLanguage } from "../../i18n/useLanguage";
+import { SECTIONS, SOCIALS } from "../../config/site";
+
 const Footer = () => {
+  const { t } = useLanguage();
+  const year = new Date().getFullYear();
+
   return (
     <footer className="flex">
       <ul className="flex">
-      <li>
-              <a href="#hero">About</a>
-            </li>
-            <li>
-              <a href="#projects">Projects</a>
-            </li>
-            <li>
-              <a href="#education">Education</a>
-            </li>
-            <li>
-              <a href="#publications">Publications</a>
-            </li>
-            <li>
-              <a href="#skills">Skills</a>
-            </li>
-            <li>
-              <a href="#contact-me">Contact</a>
-            </li>
+        {SECTIONS.map((section) => (
+          <li key={section.id}>
+            <a href={`#${section.id}`}>{t(section.key)}</a>
+          </li>
+        ))}
       </ul>
-      <p>    Built with ❤️ using React. </p>
+
+      <div className="footer-socials flex">
+        {SOCIALS.map((social) => (
+          <a
+            key={social.key}
+            href={social.href}
+            className={`icon ${social.icon}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={social.label}
+            title={social.label}
+          />
+        ))}
+      </div>
+
+      <p>
+        © {year} {t("hero.name")} — {t("footer.rights")} {t("footer.builtWith")}
+      </p>
     </footer>
   );
 };
+
 export default Footer;

@@ -55,6 +55,8 @@ Table of Contents
 
 /*=========================== 13. Media Queries for all ===========================*/
 
+/*=========================== 14. Language switch & RTL ===========================*/
+
 /*************************************************
 1. Global
 *************************************************/
@@ -396,7 +398,7 @@ header .fixed ul.modal li:first-child {
   padding: 20px;
   gap: 20px;
   margin-top: 2.6rem;
-  height: 300px;
+  min-height: 300px;
 }
 
 /* 3.1.1 Hero left-section */
@@ -453,13 +455,10 @@ header .fixed ul.modal li:first-child {
   color: var(--text-mode);
 }
 
-.right-hero-section .animated {
-  width: 80%;
-}
-
 .left-hero-section,
 .right-hero-section {
   flex: 1;
+  min-width: 0;
 }
 
 .left-hero-section {
@@ -468,6 +467,26 @@ header .fixed ul.modal li:first-child {
 
 .right-hero-section {
   max-width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The Lottie SVG has no intrinsic size cap: without a definite height it
+   sizes itself from its aspect ratio and spills out of the hero, over the
+   divider and the next section. Give it a bounded box and let
+   preserveAspectRatio="xMidYMid meet" scale it down to fit instead. */
+.right-hero-section .animated {
+  width: 80%;
+  max-width: 100%;
+  height: clamp(220px, 24vw, 300px);
+  overflow: hidden;
+}
+
+.right-hero-section .animated .webDeveloper-animation,
+.right-hero-section .animated svg {
+  width: 100%;
+  height: 100%;
 }
 
 .btn-download {
@@ -496,7 +515,8 @@ header .fixed ul.modal li:first-child {
 @media (max-width: 870px) {
   .heroSection {
     display: block;
-    height: 300px !important;
+    min-height: 0;
+    height: auto;
   }
 
   .left-hero-section {
@@ -510,10 +530,6 @@ header .fixed ul.modal li:first-child {
   .btn-download {
     padding: 6px 15px;
     border-radius: 12.5px;
-  }
-
-  .heroSection {
-    height: 450px;
   }
 }
 
@@ -560,56 +576,123 @@ main .left-main button.active {
 /* 4.1.2 Main right-section */
 main .right-main.flex {
   flex-wrap: wrap;
-  gap: 0.26rem;
-  row-gap: .5rem;
+  gap: 1.4rem 1.1rem;
   justify-content: center;
+  align-items: stretch;
+  align-content: flex-start;
   flex-grow: 1;
+  /* room for the hover lift so scaled cards are never clipped */
+  padding: 0.6rem 0.4rem 1rem;
 }
 
-main .right-main img {
-  width: 100%;
-  height: 140px;
-}
-
-main .right-main .box {
+/* The wrapper owns layout (framer-motion animates it); the inner .card owns
+   the hover transform. Keeping them apart stops the two transforms fighting,
+   which is what made hovered cards render distorted. */
+.card-wrapper {
+  position: relative;
+  z-index: 1;
+  display: flex;
   width: 240px;
-  padding: 1rem 0.5rem;
+  max-width: 100%;
+}
+
+.card-wrapper:hover,
+.card-wrapper:focus-within {
+  z-index: 3;
 }
 
 .card {
-  width: 240px;
-  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 340px;
+  border-radius: 8px;
   border: 1px solid var(--dark-mode-info-light);
-  transition: all 500ms ease;
   background: linear-gradient(to right, rgba(240, 240, 240, .095), rgba(240, 240, 240, .095));
-  height: 320px;
-}
-
-.card img {
-  border-radius: 4px;
-}
-
-.card:hover {
-  border: 1px solid var(--mode-info);
+  overflow: hidden;
   cursor: pointer;
-  scale: 1.15;
-  rotate: 1deg;
+  transform-origin: center center;
+  transition:
+    transform 350ms cubic-bezier(0.22, 0.7, 0.3, 1),
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.card-media {
+  flex-shrink: 0;
+  height: 140px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--dark-mode-info-light);
+}
+
+main .right-main img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 450ms cubic-bezier(0.22, 0.7, 0.3, 1);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--mode-info);
+  box-shadow: var(--box-shadow);
+  transform: translateY(-6px) scale(1.035);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--mode-info);
+  outline-offset: 3px;
+}
+
+.card:hover .card-media img {
+  transform: scale(1.08);
+}
+
+main .right-main .box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  padding: 0.9rem 0.85rem 1rem;
 }
 
 .card .box .title {
   font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
   text-transform: capitalize;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .card .box .subtitle {
   font-size: 0.77rem;
-  margin-top: 0.77rem;
+  line-height: 1.45;
+  margin-top: 0.6rem;
   margin-bottom: 0.9rem;
   color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card .box .note {
+  font-size: 0.7rem;
+  font-style: italic;
+  margin-bottom: 0.6rem;
+  color: var(--text-muted-ligther);
 }
 
 .card .box .card-icons {
   justify-content: space-between;
+  align-items: center;
+  /* pins the action row to the bottom no matter how short the text is */
+  margin-top: auto;
+  min-height: 1.5rem;
 }
 
 .card .box .card-icons .first-icons {
@@ -620,29 +703,62 @@ main .right-main .box {
 .card .icon-github {
   color: var(--text-muted);
   font-size: 1.33rem;
+  line-height: 1;
+  transition: color 250ms ease, transform 250ms ease;
 }
 
 .card .icon-link:hover,
 .card .icon-github:hover {
-  font-size: 1.44rem;
   color: var(--text-mode);
+  transform: scale(1.12);
   cursor: pointer;
 }
 
 .card .demo {
   font-size: 0.88rem;
+  gap: 0.2rem;
+  align-items: center;
   color: var(--dark-mode-accent);
-  margin-right: 1rem;
+  transition: gap 250ms ease;
+}
+
+.card .demo:hover {
+  gap: 0.45rem;
 }
 
 .card .demo span {
   align-self: center;
 }
 
-.card.zoomed img {
-  transform: scale(1.5);
-  border-radius: 10px;
+/* Click-to-zoom: enlarge the artwork and reveal the full description. */
+.card.zoomed {
+  border-color: var(--mode-info);
+}
 
+.card.zoomed .card-media img {
+  transform: scale(1.35);
+}
+
+.card.zoomed .box .title,
+.card.zoomed .box .subtitle {
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .card,
+  main .right-main img,
+  .card .demo,
+  .card .icon-link,
+  .card .icon-github {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    transform: none;
+  }
 }
 
 /* 4.2 Main Media Queries */
@@ -664,6 +780,20 @@ main .right-main .box {
     padding: 0.66rem 0;
     font-size: 0.7rem;
     width: 7rem;
+  }
+
+  main .right-main.flex {
+    gap: 1.1rem;
+  }
+
+  .card-wrapper {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  /* no lift on touch, where :hover sticks after a tap */
+  .card:hover {
+    transform: none;
   }
 }
 
@@ -925,118 +1055,124 @@ main .right-main .box {
   margin-bottom: 8rem;
 }
 
+.timeline-track {
+  position: relative;
+
+  /* Every horizontal offset below is a percentage of the *card* box, so the
+     geometry stays exact at any width instead of being eyeballed per
+     breakpoint. A card is 45% of the track, which leaves a (100 - 2*45)/2 = 5%
+     gutter between its inner edge and the centre rail — and 5% of the track is
+     5/45 = 11.1111% of a card. */
+  --tl-gutter: 11.1111%;
+  --tl-dot: 20px;
+  --tl-ring: 4px;
+}
+
+/* The dashed centre rail, one continuous line for the whole stack. It used to
+   be faked with two half-height pseudo-elements per card, which is why it came
+   out segmented and off-centre. */
+.timeline-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--text-muted);
+  transform: translateX(-1px);
+}
+
 .education-card {
   width: 45%;
   padding: 30px;
   border-radius: 10px;
   color: #fff;
   display: block;
+  /* Cards deliberately overlap so the zig-zag stays tight; zeroing the outer
+     two keeps the track box — and therefore the rail — flush with the stack. */
   margin: -80px 0;
   position: relative;
-  background: #f00;
+  background: var(--neutral-gray-dark);
 }
 
-.education-card:nth-child(even) {
-  margin-left: auto;
+.education-card:first-child {
+  margin-top: 0;
 }
 
-.education-card:nth-child(even)::before {
+.education-card:last-child {
+  margin-bottom: 0;
+}
+
+/* Odd cards sit after the rail, even cards before it. Logical properties so the
+   whole timeline mirrors on its own under html[dir="rtl"]. */
+.education-card:nth-child(odd) {
+  margin-inline-start: auto;
+}
+
+/* The node on the rail. Ringed in the page background so the dashes stop at the
+   dot instead of running through it. */
+.education-card::before {
   content: '';
   position: absolute;
-  left: -15%;
   top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  border: 5px solid #191919;
+  width: var(--tl-dot);
+  height: var(--tl-dot);
+  box-sizing: border-box;
+  border: var(--tl-ring) solid var(--body-bg);
   border-radius: 50%;
+  background: inherit;
+  box-shadow: 0 0 0 1px var(--text-muted);
+  transform: translateY(-50%);
+  z-index: 2;
 }
 
-.education-card:nth-child(even)::after {
+/* The connector, spanning exactly the gutter so it meets both the card edge and
+   the dot with no gap and no overshoot. */
+.education-card::after {
   content: '';
   position: absolute;
-  left: -6.5%;
   top: 50%;
-  transform: translateY(-50%);
-  width: 6.5%;
+  width: var(--tl-gutter);
   height: 2px;
   background: var(--text-mode);
-  z-index: 99;
+  transform: translateY(-50%);
+  z-index: 1;
 }
 
 .education-card:nth-child(odd)::before {
-  content: '';
-  position: absolute;
-  right: -13%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  border: 5px solid #191919;
-  border-radius: 50%;
+  inset-inline-start: calc(var(--tl-gutter) * -1 - var(--tl-dot) / 2);
 }
 
 .education-card:nth-child(odd)::after {
-  content: '';
-  position: absolute;
-  right: -4.7%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4.7%;
-  height: 2px;
-  background: var(--text-mode);
-  z-index: 9;
+  inset-inline-start: calc(var(--tl-gutter) * -1);
 }
 
+.education-card:nth-child(even)::before {
+  inset-inline-end: calc(var(--tl-gutter) * -1 - var(--tl-dot) / 2);
+}
 
+.education-card:nth-child(even)::after {
+  inset-inline-end: calc(var(--tl-gutter) * -1);
+}
 
-.education-card:nth-child(2),
-.education-card:nth-child(2)::before {
+/* Accent per card — the dot picks these up through `background: inherit`. */
+.education-card:nth-child(1) {
   background: var(--dark-mode-error);
 }
 
-.education-card:nth-child(3),
-.education-card:nth-child(3)::before {
+.education-card:nth-child(2) {
   background: var(--dark-mode-warning);
 }
 
-.education-card:nth-child(4),
-.education-card:nth-child(4)::before {
+.education-card:nth-child(3) {
   background: var(--dark-mode-accent);
 }
 
-.education-card:nth-child(5),
-.education-card:nth-child(5)::before {
+.education-card:nth-child(4) {
   background: #565252;
 }
 
-.education-card:nth-child(6),
-.education-card:nth-child(6)::before {
+.education-card:nth-child(5) {
   background: #4fa0ff;
-}
-
-.education-card:nth-child(even) .card-body::before {
-  content: '';
-  position: absolute;
-  left: -11%;
-  top: 0;
-  width: 0px;
-  height: 52%;
-  border: 1px dashed var(--text-muted);
-  z-index: 9;
-  transform: translateY(-23px);
-}
-
-.education-card:nth-child(even) .card-body::after {
-  content: '';
-  position: absolute;
-  left: -11%;
-  top: 0;
-  width: 0px;
-  height: 55%;
-  border: 1px dashed var(--text-muted);
-  z-index: 9;
-  transform: translateY(calc(100% - 2px));
 }
 
 .card-title {
@@ -1047,62 +1183,28 @@ main .right-main .box {
 
 /* 6.2 Education Media Queries */
 @media (max-width: 1000px) {
-  .education-card:nth-child(even)::before {
+  /* Single column: no rail, no nodes, no connectors. */
+  .timeline-track::before,
+  .education-card::before,
+  .education-card::after {
     display: none;
   }
 
-  .education-card:nth-child(even)::after {
-    display: none;
-  }
-
-  .education-card:nth-child(odd)::before {
-    display: none;
-  }
-
-  .education-card:nth-child(odd)::after {
-    display: none;
-  }
-
-  .education-card:nth-child(even) .card-body::before {
-    display: none;
-  }
-
-  .education-card:nth-child(even) .card-body::after {
-    display: none;
-  }
-
-  .education-card:last-child:nth-child(odd) .card-body::after {
-    display: none;
-  }
-
-  .education-card:nth-child(even) {
-    margin-left: 0;
-  }
-
-  .education-card {
-    margin: auto auto !important;
+  .education-card:nth-child(odd) {
+    margin-inline-start: 0;
   }
 
   .education-card {
     width: 100%;
-    margin-bottom: 2rem !important;
+    margin: 0 0 2rem;
+  }
+
+  .education-card:last-child {
+    margin-bottom: 0;
   }
 
   .timeline .heading {
     margin-bottom: 4rem;
-  }
-}
-
-@media (min-width: 1200px) {
-  .education-card:nth-child(even)::after {
-    left: -7.8%;
-    width: 7.8%;
-  }
-
-  .education-card:nth-child(odd)::after {
-
-    right: -5.7%;
-    width: 5.7%;
   }
 }
 
@@ -1524,4 +1626,161 @@ html::-webkit-scrollbar-track:hover {
     margin-left: -0.7rem;
   }
 
+}
+
+/*************************************************
+14. Language switch & RTL
+*************************************************/
+
+/* 14.1 Header actions cluster (language + theme) */
+.header-actions {
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* 14.2 EN / ع segmented toggle
+   The track keeps `direction: ltr` on purpose: the two options must never
+   swap places when the page flips, only the thumb should move. */
+header .lang-toggle {
+  position: relative;
+  box-sizing: border-box;
+  direction: ltr;
+  align-items: center;
+  gap: 0.15rem;
+  height: 2.5rem;
+  padding: 0.2rem;
+  border-radius: 4rem;
+  overflow: hidden;
+  background: var(--background-secondary);
+  border: 1px solid var(--neutral-orange-opacity);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), 0 2px 24px rgba(0, 0, 0, 0.3);
+  transition: border-color 300ms ease-in;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+header .lang-toggle:hover {
+  cursor: pointer;
+  border-color: var(--neutral-orange);
+}
+
+header .lang-toggle:focus-visible {
+  outline: 2px solid var(--neutral-orange);
+  outline-offset: 2px;
+}
+
+header .lang-toggle-option {
+  position: relative;
+  z-index: 1;
+  min-width: 2rem;
+  height: 2rem;
+  line-height: 2rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  transition: color 320ms ease;
+}
+
+header .lang-toggle-option.is-active {
+  color: var(--light-mode-bg);
+}
+
+header .lang-toggle-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 4rem;
+  background: var(--neutral-orange);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 2rem option + 0.15rem gap */
+header .lang-toggle[data-language="ar"] .lang-toggle-thumb {
+  transform: translateX(2.15rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header .lang-toggle-thumb {
+    transition: none;
+  }
+}
+
+/* 14.3 Right-to-left corrections
+   Flexbox and text alignment mirror on their own once <html dir="rtl"> is set;
+   only the hard-coded physical offsets below need an explicit counterpart. */
+html[dir="rtl"] body {
+  font-family: 'Cairo', 'Tajawal', 'Segoe UI', 'Roboto', sans-serif;
+}
+
+html[dir="rtl"] .divider {
+  margin-left: 0;
+  margin-right: -2rem;
+}
+
+html[dir="rtl"] header .fixed ul.modal li:first-child {
+  text-align: left;
+}
+
+html[dir="rtl"] .skill-level {
+  right: auto;
+  left: 0;
+}
+
+html[dir="rtl"] .prev-button {
+  left: auto;
+  right: 20px;
+}
+
+html[dir="rtl"] .next-button {
+  right: auto;
+  left: 20px;
+}
+
+html[dir="rtl"] section.contact-me .icon-envelope-open {
+  margin-right: 0;
+  margin-left: 1.1rem;
+}
+
+html[dir="rtl"] section.contact-me #email,
+html[dir="rtl"] section.contact-me #message {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+html[dir="rtl"] .scroll-up {
+  right: auto;
+  left: 1.2%;
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  html[dir="rtl"] .skill-level {
+    left: 20%;
+  }
+}
+
+@media (max-width: 1000px) {
+  html[dir="rtl"] .divider {
+    margin-right: -0.7rem;
+  }
+}
+
+@media (max-width: 600px) {
+  html[dir="rtl"] .skill-level {
+    left: 30%;
+  }
+
+  html[dir="rtl"] section.contact-me #email,
+  html[dir="rtl"] section.contact-me #message {
+    margin-right: 0;
+  }
+
+  html[dir="rtl"] .scroll-up {
+    left: 5.2%;
+  }
 }

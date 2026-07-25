@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://react-portfolio-d53ab.web.app/sitemap.xml

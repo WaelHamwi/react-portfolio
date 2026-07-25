@@ -1,67 +1,116 @@
-import React from "react";
-import Lottie from "lottie-react";
 import { motion } from "framer-motion";
-import webDeveloper from "../../../src/animation/Animation - 1717582670226.json";
+import { useLanguage } from "../../i18n/useLanguage";
+import { SITE, SOCIALS, STATS } from "../../config/site";
+import CountUp from "../common/CountUp";
+import LazyLottie from "../common/LazyLottie";
+import usePrefersReducedMotion from "../../hooks/usePrefersReducedMotion";
+
+// Module scope: a stable identity, so LazyLottie's fetch effect runs once.
+const loadHeroAnimation = () => import("../../animation/Animation - 1717582670226.json");
+
+// Shared by both branches of the reduced-motion check below. The portrait is
+// the LCP element and is preloaded in index.html, so it is never lazy.
+const avatarProps = {
+  src: SITE.avatar,
+  className: "avatar",
+  width: "112",
+  height: "112",
+  fetchpriority: "high",
+  decoding: "async",
+};
+
 const HeroSection = () => {
+  const { t } = useLanguage();
+  const prefersReduced = usePrefersReducedMotion();
+
   return (
     <section id="hero" className="heroSection flex">
       <div className="left-hero-section">
         <div className="avatar-section flex">
-          <motion.img
-            initial={{ transform: "scale(0)" }}
-            animate={{ transform: "scale(1.2)" }}
-            transition={{ damping: 10, type: "spring", stiffness: 100 }}
-            src="./images/my img.jpg"
-            className="avatar"
-            alt=""
-          />
-          <div className="icon-verified_user"></div>
+          {/* Reduced motion gets a plain <img>: `animate={false}` is not a
+              valid framer-motion target, so the branch has to be on the
+              element, not the props. */}
+          {prefersReduced ? (
+            <img {...avatarProps} alt={t("hero.avatarAlt")} />
+          ) : (
+            <motion.img
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ damping: 10, type: "spring", stiffness: 100 }}
+              {...avatarProps}
+              alt={t("hero.avatarAlt")}
+            />
+          )}
+          <div className="icon-verified_user" title={t("hero.verified")} />
         </div>
-        <h1 className="title">
-        Team Lead | Full Stack Web & Mobile Developer | AI Specialist
-        </h1>
-        <p className="subtitle">
-          Innovating at the intersection of telecommunications, web
-          technologies, and artificial intelligence. Expert in building numerous
-          websites using a wide range of techniques and frameworks, with a
-          proven track record in advanced development and academic research.
+
+        {/* Availability first: it is the one line a recruiter scans for. */}
+        <p className="hero-badge">
+          <span className="hero-badge-dot" aria-hidden="true" />
+          {t("hero.eyebrow")}
         </p>
+
+        {/* The page's only <h1>, and it carries the name — previously the name
+            appeared nowhere in the body, only in <title>. */}
+        <h1 className="hero-name">
+          <span className="hero-greeting">{t("hero.greeting")}</span>
+          <span className="hero-name-text">{t("hero.name")}</span>
+        </h1>
+
+        <p className="title hero-role">{t("hero.title")}</p>
+        <p className="subtitle">{t("hero.subtitle")}</p>
+
         <div className="social-icons flex">
-          <a
-            href="https://www.facebook.com/profile.php?id=100025933565494"
-            className="icon icon-facebook"
-          ></a>
+          {SOCIALS.map((social) => (
+            <a
+              key={social.key}
+              href={social.href}
+              className={`icon ${social.icon}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              /* These are empty <a> elements styled by an icon font — without a
+                 label a screen reader announces only "link". */
+              aria-label={social.label}
+              title={social.label}
+            />
+          ))}
 
           <a
-            href="https://github.com/WaelHamwi?tab=repositories"
-            className="icon icon-github"
-          ></a>
-          <a
-            href="https://www.linkedin.com/in/wael-hamwi-660499223/"
-            className="icon icon-linkedin"
-          ></a>
-          <a
-            href="https://www.instagram.com/wael_hamwi_/"
-            className="icon icon-instagram"
-          ></a>
-            <a href="/myResume.pdf"
+            href={SITE.resume}
             className="btn-download"
-            download="Wael_Abdulsalam_Hamwi_CV.pdf"
+            download={SITE.resumeFileName}
           >
-            Download CV
+            {t("hero.downloadCv")}
+          </a>
+
+          <a href="#contact-me" className="btn-ghost">
+            {t("hero.getInTouch")}
           </a>
         </div>
+
+        <dl className="hero-stats">
+          {STATS.map((stat) => (
+            <div className="hero-stat" key={stat.key}>
+              <dt className="hero-stat-value">
+                <CountUp value={stat.value} />
+                {stat.suffix}
+              </dt>
+              <dd className="hero-stat-label">{t(`stats.${stat.key}`)}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
+
       <div className="right-hero-section">
-        <div className="animated">
-          <Lottie
-            className="webDeveloper-animation"
-            animationData={webDeveloper}
-            loop
-          />
-        </div>
+        <LazyLottie
+          load={loadHeroAnimation}
+          wrapperClassName="animated"
+          className="webDeveloper-animation"
+          eager
+        />
       </div>
     </section>
   );
 };
+
 export default HeroSection;

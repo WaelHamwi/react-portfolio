@@ -1,196 +1,185 @@
-import React, { useState } from "react";
-import { myProjects } from "./myProjects";
+import { useMemo, useState } from "react";
+import { myProjects, projectFilters, techLabel } from "./myProjects";
 import { AnimatePresence, motion } from "framer-motion";
+import { useLanguage } from "../../i18n/useLanguage";
+import SectionHeading from "../common/SectionHeading";
+
+const matchesCategory = (project, value) =>
+  project.category.some((c) => c.toLowerCase() === value);
 
 const MainContent = () => {
-  const [filteredProjects, setFilteredProjects] = useState(myProjects);
-  const [currentActivate, setActivate] = useState("all");
+  const { t, tc } = useLanguage();
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [zoomedId, setZoomedId] = useState(null);
 
-  const filterProjectsByCategory = (category) => {
-    const filtered = myProjects.filter((item) => {
-      return item.category.includes(category);
-    });
-    setFilteredProjects(filtered);
+  // Only keep chips that actually match something, so no filter can ever
+  // render an empty board.
+  const filters = useMemo(
+    () =>
+      projectFilters.filter(
+        (f) => f.value === "all" || myProjects.some((p) => matchesCategory(p, f.value))
+      ),
+    []
+  );
+
+  const filteredProjects = useMemo(
+    () =>
+      activeFilter === "all"
+        ? myProjects
+        : myProjects.filter((p) => matchesCategory(p, activeFilter)),
+    [activeFilter]
+  );
+
+  const selectFilter = (value) => {
+    setActiveFilter(value);
+    setZoomedId(null);
   };
 
-  const toggleZoom = (index) => {
-    const updatedProjects = [...filteredProjects];
-    updatedProjects[index].zoomed = !updatedProjects[index].zoomed;
-    setFilteredProjects(updatedProjects);
-  };
+  const toggleZoom = (id) => setZoomedId((current) => (current === id ? null : id));
+
+  const countLabel = t("projects.showing")
+    .replace("{count}", String(filteredProjects.length))
+    .replace("{total}", String(myProjects.length));
 
   return (
-    <main className="flex" id="projects">
-      <section className="left-main flex">
-        <button
-          className={currentActivate === "all" ? "active" : null}
-          onClick={() => {
-            setFilteredProjects(myProjects);
-            setActivate("all");
-          }}
-        >
-          All
-        </button>
-        <button
-          className={currentActivate === "laravel" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("laravel");
-            setActivate("laravel");
-          }}
-        >
-          Laravel
-        </button>
-        <button
-          className={currentActivate === "wordpress" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("wordpress");
-            setActivate("wordpress");
-          }}
-        >
-          Wordpress
-        </button>
-        <button
-          className={currentActivate === "ai" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("ai");
-            setActivate("ai");
-          }}
-        >
-          Web/AI
-        </button>
-        <button
-          className={currentActivate === "react" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("react");
-            setActivate("react");
-          }}
-        >
-          React
-        </button>
-        <button
-          className={currentActivate === "ajax" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("ajax");
-            setActivate("ajax");
-          }}
-        >
-          Ajax
-        </button>
-        <button
-          className={currentActivate === "dataMining" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("dataMining");
-            setActivate("dataMining");
-          }}
-        >
-          Data Mining
-        </button>
-        <button
-          className={currentActivate === "SASS" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("sass");
-            setActivate("SASS");
-          }}
-        >
-          sass
-        </button>
-        <button
-          className={currentActivate === "tailwindcss" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("tailwindcss");
-            setActivate("tailwindcss");
-          }}
-        >
-          tailwindcss
-        </button>
-        <button
-          className={currentActivate === "typescript" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("typescript");
-            setActivate("typescript");
-          }}
-        >
-          next/
-          Typescript js
-        </button>
-        <button
-          className={currentActivate === "Nodejs" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("Nodejs");
-            setActivate("Nodejs");
-          }}
-        >
-          next/
-          NodeJs js
-        </button>
-        <button
-          className={currentActivate === "SEO" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("SEO");
-            setActivate("SEO");
-          }}
-        >
-          SEO
-        </button>
-        <button
-          className={currentActivate === "Filament" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("Filament");
-            setActivate("Filament");
-          }}
-        >
-          Filament
-        </button>
-        <button
-          className={currentActivate === "nextjs" ? "active" : null}
-          onClick={() => {
-            filterProjectsByCategory("nextjs");
-            setActivate("nextjs");
-          }}
-        >
-          Next.js
-        </button>
-      </section>
-      <section className="right-main flex">
-        <AnimatePresence>
-          {filteredProjects.map((item,index) => {
-            return (
-              <motion.div
-                layout
-                initial={{ opacity: 0, y: -50 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -50 }}
-                transition={{ duration: 0.5 }}
-                key={item.item}
-                className={`card ${item.zoomed ? "zoomed" : ""}`}
-                onClick={() => toggleZoom(index)}
-              >
-                <img src={item.imgPath} alt={item.projectTitle} />
-                <div className="box">
-                  <h1 className="title">{item.projectTitle}</h1>
-                  <p className="subtitle">{item.description}</p>
-                  {item.note && (
-                    <p className="note">{item.note}</p>
-                  )}
-                  <div className="flex card-icons">
-                    <div className="flex first-icons">
-                      <a href={item.iconLink} className={item.linkClass}></a>
-                      <a className={item.iconGithub} href={item.githubLink}></a>
+    <section id="projects" aria-labelledby="projects-heading">
+      <SectionHeading
+        id="projects-heading"
+        eyebrow={t("projects.eyebrow")}
+        title={t("projects.heading")}
+        lead={t("projects.lead")}
+      />
+
+      <main className="flex">
+        <section className="left-main flex" aria-label={t("projects.heading")}>
+          {filters.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              className={activeFilter === filter.value ? "active" : undefined}
+              onClick={() => selectFilter(filter.value)}
+              aria-pressed={activeFilter === filter.value}
+            >
+              {/* Tech names stay untranslated — only the descriptive chips
+                  ("All", "Web/AI", …) have entries under projects.filters. */}
+              {t(`projects.filters.${filter.value}`, filter.label)}
+            </button>
+          ))}
+        </section>
+
+        <section className="right-main flex">
+          {/* Announced on filter change so screen-reader users hear the board
+              update; visually it doubles as a quiet result count. */}
+          <p className="projects-count" role="status" aria-live="polite">
+            {countLabel}
+          </p>
+
+          <AnimatePresence mode="popLayout">
+            {filteredProjects.map((project) => {
+              const isZoomed = zoomedId === project.id;
+              const title = tc(
+                "projects",
+                project.id,
+                "projectTitle",
+                project.projectTitle
+              );
+              const description = tc(
+                "projects",
+                project.id,
+                "description",
+                project.description
+              );
+              const note = tc("projects", project.id, "note", project.note);
+
+              return (
+                <motion.article
+                  key={project.id}
+                  layout
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -24, scale: 0.96 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                  className="card-wrapper"
+                >
+                  <div
+                    className={`card ${isZoomed ? "zoomed" : ""}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isZoomed}
+                    onClick={() => toggleZoom(project.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleZoom(project.id);
+                      }
+                    }}
+                  >
+                    <div className="card-media">
+                      <img src={project.imgPath} alt={title} loading="lazy" decoding="async" />
                     </div>
-                    {item.demo && (
-                      <a className="demo flex" href={item.demo}>
-                        demo
-                        <span className="icon-arrow-right"></span>
-                      </a>
-                    )}
+
+                    <div className="box">
+                      <h3 className="title">{title}</h3>
+                      <p className="subtitle">{description}</p>
+                      {note && <p className="note">{note}</p>}
+
+                      {/* The stack is the first thing a technical recruiter
+                          looks for, and it was only in the data until now. */}
+                      <ul className="tech-chips flex" aria-label="Tech stack">
+                        {project.category.map((tech) => (
+                          <li className="tech-chip" key={tech}>
+                            {techLabel(tech)}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="flex card-icons">
+                        <div className="flex first-icons">
+                          {project.iconLink && (
+                            <a
+                              href={project.iconLink}
+                              className={project.linkClass || "icon-link"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${title} — ${t("projects.liveSite")}`}
+                              onClick={(e) => e.stopPropagation()}
+                            ></a>
+                          )}
+                          {project.githubLink && (
+                            <a
+                              href={project.githubLink}
+                              className={project.iconGithub || "icon-github"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${title} — ${t("projects.sourceCode")}`}
+                              onClick={(e) => e.stopPropagation()}
+                            ></a>
+                          )}
+                        </div>
+
+                        {project.demo && (
+                          <a
+                            className="demo flex"
+                            href={project.demo}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${title} — ${t("projects.demo")}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {t("projects.demo")}
+                            <span className="icon-arrow-right"></span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </section>
-    </main>
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </section>
+      </main>
+    </section>
   );
 };
 

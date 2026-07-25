@@ -1,0 +1,719 @@
+/*=================================================================
+  3D & DEPTH LAYER
+  =================================================================
+  Purely additive. Loaded after index.css so it can refine existing
+  rules without any of them being edited.
+
+  Performance contract — every effect in here obeys all four:
+    1. Animates only `transform` / `opacity`  -> compositor, no layout,
+       no repaint, so the main thread stays free for React.
+    2. `will-change` is applied only while an element is actually
+       moving, never parked on idle nodes (parked hints cost VRAM).
+    3. Anything continuous is switched off for `prefers-reduced-motion`
+       and trimmed down on small / touch screens.
+    4. No new dependency, no canvas, no WebGL — this is all CSS 3D.
+  =================================================================*/
+
+/*-----------------------------------------------------------------
+  0. Palette — one set of depth tokens per theme
+-----------------------------------------------------------------*/
+.dark {
+  --d3-glow-1: rgba(3, 218, 198, 0.16);
+  --d3-glow-2: rgba(140, 82, 255, 0.18);
+  --d3-glow-3: rgba(33, 150, 243, 0.13);
+  --d3-grid: rgba(255, 255, 255, 0.055);
+  --d3-panel: linear-gradient(150deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  --d3-edge: rgba(255, 255, 255, 0.11);
+  --d3-edge-hot: rgba(3, 218, 198, 0.75);
+  --d3-sheen: rgba(255, 255, 255, 0.14);
+  --d3-sheen-line: rgba(255, 255, 255, 0.16);
+  --d3-cast: rgba(0, 0, 0, 0.75);
+}
+
+.light {
+  --d3-glow-1: rgba(3, 218, 198, 0.22);
+  --d3-glow-2: rgba(98, 0, 238, 0.13);
+  --d3-glow-3: rgba(33, 150, 243, 0.15);
+  --d3-grid: rgba(20, 30, 60, 0.07);
+  --d3-panel: linear-gradient(150deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45));
+  --d3-edge: rgba(20, 30, 60, 0.1);
+  --d3-edge-hot: rgba(0, 170, 155, 0.8);
+  --d3-sheen: rgba(255, 255, 255, 0.85);
+  --d3-sheen-line: rgba(255, 255, 255, 0.9);
+  --d3-cast: rgba(20, 30, 60, 0.28);
+}
+
+/*-----------------------------------------------------------------
+  1. Ambient scene
+  -----------------------------------------------------------------
+  The scene is a child of `.container` and sits at z-index -1, which
+  paints it above the container's own background but below every
+  piece of in-flow content. For that to work the container has to be
+  a stacking context of its own — hence `position/z-index` below.
+  It stays `position: fixed`, so scrolling costs nothing at all.
+-----------------------------------------------------------------*/
+.container {
+  position: relative;
+  z-index: 0;
+}
+
+.scene-3d {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* walls the scene off: its animations can never invalidate layout
+     or paint anywhere else on the page */
+  contain: layout paint style;
+}
+
+.scene-3d__orb {
+  position: absolute;
+  border-radius: 50%;
+  /* soft-stopped gradients instead of filter: blur() — same look, and
+     it skips the per-frame blur pass a blurred layer would cost */
+  will-change: transform;
+}
+
+.scene-3d__orb--a {
+  width: 52vmax;
+  height: 52vmax;
+  top: -16vmax;
+  left: -12vmax;
+  background: radial-gradient(circle at 50% 50%, var(--d3-glow-1), transparent 66%);
+  animation: d3-drift-a 46s ease-in-out infinite;
+}
+
+.scene-3d__orb--b {
+  width: 46vmax;
+  height: 46vmax;
+  top: 22vh;
+  right: -16vmax;
+  background: radial-gradient(circle at 50% 50%, var(--d3-glow-2), transparent 66%);
+  animation: d3-drift-b 58s ease-in-out infinite;
+}
+
+.scene-3d__orb--c {
+  width: 38vmax;
+  height: 38vmax;
+  bottom: -14vmax;
+  left: 26%;
+  background: radial-gradient(circle at 50% 50%, var(--d3-glow-3), transparent 68%);
+  animation: d3-drift-c 52s ease-in-out infinite;
+}
+
+@keyframes d3-drift-a {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(6vw, 5vh, 0) scale(1.12);
+  }
+}
+
+@keyframes d3-drift-b {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+
+  50% {
+    transform: translate3d(-7vw, -6vh, 0) scale(1);
+  }
+}
+
+@keyframes d3-drift-c {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(4vw, -4vh, 0) scale(1.1);
+  }
+}
+
+/* Perspective floor: a flat grid laid back in 3D so it recedes to a
+   horizon, masked out before it reaches the content. */
+.scene-3d__grid {
+  position: absolute;
+  left: 50%;
+  bottom: -12vh;
+  width: 280vw;
+  height: 96vh;
+  margin-left: -140vw;
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(var(--d3-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--d3-grid) 1px, transparent 1px);
+  background-size: 6vh 6vh;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 62%);
+  mask-image: linear-gradient(to top, #000, transparent 62%);
+  animation: d3-grid-flow 14s linear infinite;
+  will-change: transform;
+}
+
+/* Travels exactly one cell, so the loop point is invisible. */
+@keyframes d3-grid-flow {
+  from {
+    transform: perspective(62vh) rotateX(68deg) translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: perspective(62vh) rotateX(68deg) translate3d(0, 6vh, 0);
+  }
+}
+
+/*-----------------------------------------------------------------
+  2. Hero — orbital rings around the animation
+  -----------------------------------------------------------------
+  Two rings tipped back in 3D and spun on Z. Each has one brighter
+  edge, which is what makes the rotation readable on a circle.
+  `isolation` gives the section its own stacking context so the
+  negative-z rings land behind the Lottie rather than behind the page.
+-----------------------------------------------------------------*/
+.right-hero-section {
+  position: relative;
+  isolation: isolate;
+  --d3-ring: clamp(210px, 25vw, 320px);
+}
+
+.right-hero-section::before,
+.right-hero-section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: var(--d3-ring);
+  height: var(--d3-ring);
+  margin-top: calc(var(--d3-ring) / -2);
+  margin-left: calc(var(--d3-ring) / -2);
+  border-radius: 50%;
+  border: 1px solid var(--d3-edge);
+  border-top-color: var(--d3-edge-hot);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.right-hero-section::before {
+  animation: d3-ring-a 18s linear infinite;
+}
+
+.right-hero-section::after {
+  width: calc(var(--d3-ring) * 0.72);
+  height: calc(var(--d3-ring) * 0.72);
+  margin-top: calc(var(--d3-ring) * -0.36);
+  margin-left: calc(var(--d3-ring) * -0.36);
+  animation: d3-ring-b 13s linear infinite;
+}
+
+@keyframes d3-ring-a {
+  from {
+    transform: rotateX(72deg) rotateZ(0deg);
+  }
+
+  to {
+    transform: rotateX(72deg) rotateZ(360deg);
+  }
+}
+
+@keyframes d3-ring-b {
+  from {
+    transform: rotateX(66deg) rotateY(52deg) rotateZ(360deg);
+  }
+
+  to {
+    transform: rotateX(66deg) rotateY(52deg) rotateZ(0deg);
+  }
+}
+
+/* Avatar reads as a lit sphere rather than a flat circle. The element
+   itself is left alone — framer-motion owns its transform. */
+.heroSection .avatar {
+  box-shadow:
+    0 10px 26px -8px var(--d3-cast),
+    0 0 0 4px var(--d3-glow-1),
+    0 0 34px -4px var(--d3-glow-1),
+    inset 2px 4px 50px var(--body-bg);
+}
+
+/* Download button gets a light sweep on hover. */
+.btn-download {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-download::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -140%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg);
+  transition: left 700ms ease;
+  pointer-events: none;
+}
+
+.btn-download:hover::after {
+  left: 150%;
+}
+
+/*-----------------------------------------------------------------
+  3. Project cards — pointer-tracked 3D tilt
+  -----------------------------------------------------------------
+  useTilt3D writes --d3-rx / --d3-ry / --d3-gx / --d3-gy; everything
+  else here is static CSS, so with JS disabled the cards simply keep
+  their original hover lift.
+
+  The transform is repeated on :hover because index.css already sets
+  `transform` there — matching its specificity from a later sheet is
+  what lets the tilt survive the hover state.
+-----------------------------------------------------------------*/
+.card-wrapper {
+  perspective: 1100px;
+}
+
+.card,
+.card:hover,
+.card:focus-visible {
+  transform:
+    rotateX(var(--d3-rx, 0deg))
+    rotateY(var(--d3-ry, 0deg))
+    translateY(var(--d3-lift, 0px))
+    scale(var(--d3-scale, 1));
+}
+
+.card {
+  position: relative;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
+    linear-gradient(to right, rgba(240, 240, 240, .095), rgba(240, 240, 240, .095));
+  box-shadow: 0 12px 28px -16px var(--d3-cast);
+}
+
+.card:hover,
+.card:focus-visible {
+  --d3-lift: -8px;
+  --d3-scale: 1.03;
+  box-shadow:
+    0 30px 54px -22px var(--d3-cast),
+    0 0 0 1px var(--d3-edge);
+}
+
+/* Specular highlight that follows the cursor. It is moved with
+   translate3d rather than by re-positioning a gradient, so tracking
+   the pointer never triggers a repaint. */
+.card::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 280px;
+  margin: -140px 0 0 -140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--d3-sheen), transparent 62%);
+  /* Defaults land near the middle of a card, so the highlight fades in
+     already in a sensible place on the frame before the first pointermove
+     rather than flashing up in the top-left corner. */
+  transform: translate3d(var(--d3-gx, 120px), var(--d3-gy, 170px), 0);
+  opacity: 0;
+  transition: opacity 320ms ease;
+  pointer-events: none;
+}
+
+.card:hover::after {
+  opacity: 1;
+}
+
+/* Thin lit edge along the top — the classic cue that a surface is
+   being hit by light from above. */
+.card .card-media {
+  position: relative;
+}
+
+.card .card-media::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--d3-sheen-line), transparent);
+  pointer-events: none;
+}
+
+/* While the pointer drives the transform, drop its transition so the
+   card tracks the cursor 1:1 instead of lagging a third of a second
+   behind it. Removing the class on leave restores the eased return. */
+.card.is-tilting,
+.skill-card.is-tilting {
+  transition: box-shadow 350ms ease, border-color 350ms ease;
+  will-change: transform;
+}
+
+/*-----------------------------------------------------------------
+  4. Skill cards — glass panels with real parallax depth
+  -----------------------------------------------------------------
+  `perspective()` lives inside each card's own transform (rather than
+  on the grid) so a card at the edge of the row tilts around its own
+  centre instead of skewing toward the grid's vanishing point.
+-----------------------------------------------------------------*/
+.skill-card {
+  padding: 1.6rem 1.2rem 2rem;
+  border-radius: 20px;
+  background: var(--d3-panel);
+  border: 1px solid var(--d3-edge);
+  box-shadow: 0 14px 32px -20px var(--d3-cast);
+  transform-style: preserve-3d;
+  transform:
+    perspective(900px)
+    rotateX(var(--d3-rx, 0deg))
+    rotateY(var(--d3-ry, 0deg));
+  transition:
+    transform 500ms cubic-bezier(0.22, 0.7, 0.3, 1),
+    box-shadow 400ms ease,
+    border-color 400ms ease;
+}
+
+.skill-card:hover {
+  border-color: var(--d3-edge-hot);
+  box-shadow:
+    0 34px 62px -26px var(--d3-cast),
+    0 0 44px -18px var(--d3-glow-1);
+}
+
+/* Each layer sits at a different depth, so tilting the card makes them
+   slide across one another — the parallax that sells the 3D. */
+.skill-card .skill-img {
+  transform: translateZ(42px);
+  transition: transform 500ms cubic-bezier(0.22, 0.7, 0.3, 1);
+}
+
+.skill-card:hover .skill-img {
+  transform: translateZ(66px) scale(1.05);
+}
+
+.skill-card .skill-level {
+  transform: translateZ(76px);
+  box-shadow: 0 16px 30px -14px var(--d3-cast);
+  transition: transform 500ms cubic-bezier(0.22, 0.7, 0.3, 1);
+}
+
+.skill-card:hover .skill-level {
+  transform: translateZ(96px) scale(1.06);
+}
+
+.skill-card .skill-name {
+  transform: translateZ(24px);
+}
+
+.skill-card .skill-info {
+  transform: translateZ(12px);
+}
+
+.heading-skills {
+  text-shadow: 0 14px 30px var(--d3-cast);
+}
+
+/*-----------------------------------------------------------------
+  5. Rotating tech cube
+-----------------------------------------------------------------*/
+.cube3d {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 2.6rem;
+  perspective: 900px;
+  position: relative;
+}
+
+.cube3d__box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: d3-cube-spin 24s linear infinite;
+  will-change: transform;
+}
+
+.cube3d:hover .cube3d__box {
+  animation-play-state: paused;
+}
+
+@keyframes d3-cube-spin {
+  from {
+    transform: rotateX(-20deg) rotateY(0deg);
+  }
+
+  to {
+    transform: rotateX(-20deg) rotateY(360deg);
+  }
+}
+
+.cube3d__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--d3-edge);
+  border-radius: 14px;
+  background: var(--d3-panel);
+  box-shadow: inset 0 0 40px -8px var(--d3-glow-1);
+  color: var(--text-mode);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  /* Faces are opaque enough to read but let the far side ghost through,
+     which is what makes it look like a solid volume. */
+  backface-visibility: visible;
+}
+
+.cube3d__face svg {
+  font-size: 1.9rem;
+  opacity: 0.9;
+}
+
+/* half of 150px */
+.cube3d__face--front {
+  transform: translateZ(75px);
+}
+
+.cube3d__face--back {
+  transform: rotateY(180deg) translateZ(75px);
+}
+
+.cube3d__face--right {
+  transform: rotateY(90deg) translateZ(75px);
+}
+
+.cube3d__face--left {
+  transform: rotateY(-90deg) translateZ(75px);
+}
+
+.cube3d__face--top {
+  transform: rotateX(90deg) translateZ(75px);
+}
+
+.cube3d__face--bottom {
+  transform: rotateX(-90deg) translateZ(75px);
+}
+
+/* Contact shadow on the floor beneath the cube. */
+.cube3d::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -34px;
+  width: 130px;
+  height: 22px;
+  margin-left: -65px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--d3-cast), transparent 70%);
+  animation: d3-cube-shadow 24s linear infinite;
+}
+
+@keyframes d3-cube-shadow {
+
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+
+  50% {
+    transform: scaleX(0.82);
+    opacity: 0.4;
+  }
+}
+
+/*-----------------------------------------------------------------
+  6. Chrome — nav, dividers, scroll-up
+-----------------------------------------------------------------*/
+header.flex nav {
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--d3-edge);
+  box-shadow:
+    0 12px 30px -14px var(--d3-cast),
+    inset 0 1px 0 var(--d3-sheen-line);
+}
+
+header .icon-menu,
+header button.toggle-mode {
+  box-shadow:
+    0 8px 18px -8px var(--d3-cast),
+    inset 0 1px 0 var(--d3-sheen-line);
+}
+
+/* The existing 1px border is made transparent and the gradient is painted
+   as a background pinned to the bottom edge instead. Sizing it explicitly
+   at 1px is what keeps it a hairline under the `padding-top: 20px` the
+   mobile query adds — a background left to fill the box would grow to 21px
+   there. Box model is otherwise untouched. */
+.divider {
+  border-bottom-color: transparent;
+  background-image: linear-gradient(90deg,
+      transparent,
+      var(--d3-edge) 18%,
+      var(--d3-edge-hot) 50%,
+      var(--d3-edge) 82%,
+      transparent);
+  background-size: 100% 1px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+
+.scroll-up {
+  box-shadow:
+    0 10px 22px -8px var(--d3-cast),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.25),
+    inset 0 3px 8px rgba(255, 255, 255, 0.35);
+  transition: transform 300ms cubic-bezier(0.22, 0.7, 0.3, 1), opacity 300ms ease;
+}
+
+.scroll-up:hover {
+  transform: translateY(-4px);
+}
+
+/* Publication artwork gets the same lit-panel treatment. */
+.carousel-image {
+  box-shadow:
+    0 26px 60px -30px var(--d3-cast),
+    0 0 0 1px var(--d3-edge);
+}
+
+.carousel-button {
+  box-shadow:
+    0 12px 26px -10px var(--d3-cast),
+    inset 0 2px 6px rgba(255, 255, 255, 0.3);
+}
+
+/*-----------------------------------------------------------------
+  7. Guards
+-----------------------------------------------------------------*/
+
+/* Touch devices: no cursor to track, and the extra composited layers
+   are the most expensive thing on a phone GPU. Drop them. */
+@media (hover: none) {
+
+  .scene-3d__grid,
+  .scene-3d__orb--c {
+    display: none;
+  }
+
+  .card::after {
+    display: none;
+  }
+}
+
+@media (max-width: 870px) {
+
+  .right-hero-section::before,
+  .right-hero-section::after {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .scene-3d__grid {
+    display: none;
+  }
+
+  /* index.css drops the lift here because :hover sticks after a tap on
+     touch. Re-assert that intent: the transform shorthand in section 3 is
+     later in the cascade and would otherwise quietly bring it back. */
+  .card:hover {
+    --d3-lift: 0px;
+    --d3-scale: 1;
+  }
+
+  .skill-card {
+    padding: 1.2rem 1rem 1.6rem;
+  }
+
+  .cube3d {
+    width: 120px;
+    height: 120px;
+  }
+
+  .cube3d__face--front {
+    transform: translateZ(60px);
+  }
+
+  .cube3d__face--back {
+    transform: rotateY(180deg) translateZ(60px);
+  }
+
+  .cube3d__face--right {
+    transform: rotateY(90deg) translateZ(60px);
+  }
+
+  .cube3d__face--left {
+    transform: rotateY(-90deg) translateZ(60px);
+  }
+
+  .cube3d__face--top {
+    transform: rotateX(90deg) translateZ(60px);
+  }
+
+  .cube3d__face--bottom {
+    transform: rotateX(-90deg) translateZ(60px);
+  }
+}
+
+/* Full stop for anyone who has asked the OS for reduced motion.
+   useTilt3D checks the same query and never attaches its listeners. */
+@media (prefers-reduced-motion: reduce) {
+
+  .scene-3d__orb,
+  .scene-3d__grid,
+  .cube3d__box,
+  .cube3d::after,
+  .right-hero-section::before,
+  .right-hero-section::after {
+    animation: none !important;
+  }
+
+  .skill-card,
+  .skill-card .skill-img,
+  .skill-card .skill-level,
+  .card::after,
+  .scroll-up,
+  .btn-download::after {
+    transition: none !important;
+  }
+
+  /* Hold every hover at its resting depth, so nothing jumps. This also
+     restores index.css's own `transform: none` intent for .card:hover,
+     which section 3 sits after in the cascade. */
+  .card:hover,
+  .card:focus-visible {
+    --d3-lift: 0px;
+    --d3-scale: 1;
+  }
+
+  .skill-card:hover .skill-img {
+    transform: translateZ(42px);
+  }
+
+  .skill-card:hover .skill-level {
+    transform: translateZ(76px);
+  }
+
+  .scroll-up:hover {
+    transform: none;
+  }
+}
